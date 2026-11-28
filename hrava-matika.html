@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hravá matika</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="special-ocr.js"></script>
 <style>
 :root {
     --sky: #9dd8ff;
@@ -454,19 +455,23 @@ initPage();
 <script>
 // --- filtr na čísla ---
 function forceDigits(input) {
+
+    if (!input) return;
+
     input.addEventListener("input", () => {
+
         let v = input.value;
 
         if (input.id === "ocrCorrectionInput") {
-            // odstraní vše kromě číslic a mínusu
+
             v = v.replace(/[^0-9-]/g, "");
 
-            // mínus povolíme pouze na začátku
             if (v.includes("-")) {
                 v = "-" + v.replace(/-/g, "");
             }
+
         } else {
-            // ostatní inputy pouze číslice
+
             v = v.replace(/[^0-9]/g, "");
         }
 
@@ -1047,8 +1052,36 @@ function createNegativeNumberOcrParts() {
 }
 
 async function readBoard() {
-    const preparedCanvas = createOcrCanvas();
-    if (!preparedCanvas) return "";
+   
+ const preparedCanvas = createOcrCanvas();
+
+    if (!preparedCanvas)
+        return "";
+
+    const specialMode =
+        currentTask &&
+        (
+            currentTask.result === 0 ||
+            currentTask.result === 8 ||
+            currentTask.result === -8
+        );
+
+    if (specialMode) {
+
+        const specialResult =
+            detectZeroOrEight(
+                preparedCanvas
+            );
+
+        if (specialResult !== null) {
+
+            return currentTask.result < 0
+                ? "-" + specialResult
+                : specialResult;
+        }
+    }
+
+ 
     const softCanvas = createSoftOcrCanvas();
 
     const negativeParts = createNegativeNumberOcrParts();
